@@ -289,7 +289,7 @@ export async function setHideDeathSaves(campaignId: string, hide: boolean): Prom
         data: { hideDeathSaves: false, hideDeathSavesSince: null, activityAt: new Date() },
       }),
       prisma.roll.updateMany({
-        where: { campaignId, rollType: "death", isHidden: true },
+        where: { campaignId: { equals: campaignId }, rollType: "death", isHidden: true },
         data: { isHidden: false },
       }),
     ]);
@@ -337,7 +337,7 @@ export async function deleteRoll(rollId: string): Promise<void> {
   const now = new Date();
   await prisma.$transaction([
     prisma.rawEvent.update({ where: { id: roll.rawEventId }, data: { deletedAt: now } }),
-    prisma.roll.updateMany({ where: { rawEventId: roll.rawEventId }, data: { deletedAt: now } }),
+    prisma.roll.updateMany({ where: { rawEventId: { equals: roll.rawEventId } }, data: { deletedAt: now } }),
   ]);
   await recountActors(roll.campaignId);
   revalidatePath(`/campaigns/${roll.campaignId}`);
@@ -415,9 +415,9 @@ export async function removeMember(campaignId: string, memberUserId: string): Pr
   const campaign = await requireCreator(campaignId, userId);
   if (memberUserId === campaign.creatorId) throw new Error("The GM can't be removed");
   await prisma.$transaction([
-    prisma.campaignMember.deleteMany({ where: { campaignId, userId: memberUserId } }),
+    prisma.campaignMember.deleteMany({ where: { campaignId: { equals: campaignId }, userId: { equals: memberUserId } } }),
     prisma.actor.updateMany({
-      where: { campaignId, assignedUserId: memberUserId },
+      where: { campaignId: { equals: campaignId }, assignedUserId: { equals: memberUserId } },
       data: { assignedUserId: null },
     }),
   ]);
@@ -474,8 +474,8 @@ export async function deleteCampaign(campaignId: string): Promise<void> {
   const userId = await requireUserId();
   await requireCreator(campaignId, userId);
   await prisma.$transaction([
-    prisma.actor.deleteMany({ where: { campaignId } }),
-    prisma.deriveState.deleteMany({ where: { campaignId } }),
+    prisma.actor.deleteMany({ where: { campaignId: { equals: campaignId } } }),
+    prisma.deriveState.deleteMany({ where: { campaignId: { equals: campaignId } } }),
     prisma.campaign.delete({ where: { id: campaignId } }),
   ]);
   revalidatePath("/");

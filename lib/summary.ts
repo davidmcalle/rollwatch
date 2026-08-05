@@ -221,7 +221,7 @@ export async function getOrCreateSummary(
   const key = datesKeyOf(dates);
   if (regenerate) {
     await prisma.sessionSummary.deleteMany({
-      where: { campaignId, datesKey: key },
+      where: { campaignId: { equals: campaignId }, datesKey: { equals: key } },
     });
   } else {
     const existing = await prisma.sessionSummary.findUnique({
